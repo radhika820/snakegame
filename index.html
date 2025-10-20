@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake Game</title>
+  <style>
+    body {
+      background-color: #111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin-top: 50px;
+    }
+    canvas {
+      border: 2px solid #0f0;
+      background-color: #000;
+    }
+    h1 {
+      margin-bottom: 10px;
+    }
+    #score-display {
+      font-size: 1.2em;
+      margin-bottom: 15px;
+      color: #0ff;
+    }
+    #message {
+      margin-top: 15px;
+      font-size: 1em;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐍 Snake Game</h1>
+  <div id="score-display">Score: 0</div>
+  <canvas id="game" width="400" height="400"></canvas>
+  <div id="message">Press any arrow key to start</div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("score-display");
+    const message = document.getElementById("message");
+
+    const box = 20;
+    const canvasSize = 400;
+
+    let snake = [{ x: 200, y: 200 }];
+    let direction = null; // Start paused
+    let score = 0;
+    let food = spawnFood();
+    let gameInterval = null;
+    let gameRunning = false;
+
+    // Spawn food at random position not overlapping the snake
+    function spawnFood() {
+      let newFood;
+      do {
+        newFood = {
+          x: Math.floor(Math.random() * (canvasSize / box)) * box,
+          y: Math.floor(Math.random() * (canvasSize / box)) * box,
+        };
+      } while (snake.some(part => part.x === newFood.x && part.y === newFood.y));
+      return newFood;
+    }
+
+    // Handle direction changes
+    document.addEventListener("keydown", e => {
+      const key = e.key;
+      if (!gameRunning && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+        startGame();
+      }
+
+      if (key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      else if (key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+      else if (key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      else if (key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+    });
+
+    // Start the game loop
+    function startGame() {
+      message.textContent = ""; // Clear start message
+      direction = "RIGHT";
+      gameRunning = true;
+      // 👇 Slower speed here (was 100 before)
+      gameInterval = setInterval(draw, 180);
+    }
+
+    // Reset after Game Over
+    function resetGame() {
+      clearInterval(gameInterval);
+      snake = [{ x: 200, y: 200 }];
+      direction = null;
+      score = 0;
+      food = spawnFood();
+      scoreDisplay.textContent = "Score: 0";
+      message.textContent = "Press any arrow key to start";
+      gameRunning = false;
+      drawInitial();
+    }
+
+    // Draw the initial screen
+    function drawInitial() {
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+      ctx.fillStyle = "#0f0";
+      ctx.fillRect(snake[0].x, snake[0].y, box, box);
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, box, box);
+    }
+
+    // Draw and update game each frame
+    function draw() {
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+      // Draw snake
+      for (let part of snake) {
+        ctx.fillStyle = "#0f0";
+        ctx.fillRect(part.x, part.y, box, box);
+      }
+
+      // Draw food
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      // Compute new head position
+      let head = { ...snake[0] };
+      if (direction === "LEFT") head.x -= box;
+      else if (direction === "RIGHT") head.x += box;
+      else if (direction === "UP") head.y -= box;
+      else if (direction === "DOWN") head.y += box;
+
+      // Check collisions
+      if (
+        head.x < 0 || head.x >= canvasSize ||
+        head.y < 0 || head.y >= canvasSize ||
+        snake.some(part => part.x === head.x && part.y === head.y)
+      ) {
+        alert("Game Over! Final Score: " + score);
+        resetGame();
+        return;
+      }
+
+      // Move snake
+      snake.unshift(head);
+
+      // Check if food eaten
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        scoreDisplay.textContent = "Score: " + score;
+        food = spawnFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    // Show initial state
+    drawInitial();
+  </script>
+</body>
+</html>
